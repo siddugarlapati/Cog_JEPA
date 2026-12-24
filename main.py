@@ -8,13 +8,9 @@ import argparse
 import logging
 import sys
 import os
+import math
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-from config import config
-from pipeline.video_pipeline import VideoPipeline
-from ui.dashboard import launch_dashboard
-from ui.dashboard_pro import launch_dashboard as launch_pro_dashboard
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -27,6 +23,8 @@ def run_test_mode(
 ):
     """Run pipeline with synthetic test frames."""
     logger.info("Running in TEST mode...")
+
+    from pipeline.video_pipeline import VideoPipeline
 
     pipeline = VideoPipeline(
         video_source="test",
@@ -45,6 +43,8 @@ def run_webcam_mode(
 ):
     """Run pipeline with live webcam feed."""
     logger.info("Running in WEBCAM mode...")
+
+    from pipeline.video_pipeline import VideoPipeline
 
     pipeline = VideoPipeline(
         video_source=0,
@@ -66,9 +66,10 @@ def run_file_mode(
     """Run pipeline with video file."""
     logger.info(f"Running in FILE mode: {video_path}")
 
-    if not os.path.exists(video_path):
-        logger.error(f"Video file not found: {video_path}")
-        return
+    if not os.path.isfile(video_path):
+        raise FileNotFoundError(f"Video file not found: {video_path}")
+
+    from pipeline.video_pipeline import VideoPipeline
 
     pipeline = VideoPipeline(
         video_source=video_path,
@@ -86,8 +87,12 @@ def run_dashboard_mode(use_llm: bool, pro: bool = False):
 
     if pro:
         logger.info("Using PRO dashboard with Ollama integration")
-        launch_pro_dashboard()
+        from ui.dashboard_pro import launch_dashboard
+
+        launch_dashboard()
     else:
+        from ui.dashboard import launch_dashboard
+
         launch_dashboard(use_llm=use_llm)
 
 
@@ -97,6 +102,27 @@ def run_api_mode(port: int, debug: bool):
     from api.app import run_server
 
     run_server(port=port, debug=debug)
+
+
+def positive_int(value: str) -> int:
+    number = int(value)
+    if number <= 0:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return number
+
+
+def valid_port(value: str) -> int:
+    number = positive_int(value)
+    if number > 65535:
+        raise argparse.ArgumentTypeError("must be between 1 and 65535")
+    return number
+
+
+def valid_threshold(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number) or not 0 < number <= 2:
+        raise argparse.ArgumentTypeError("must be greater than 0 and at most 2")
+    return number
 
 
 def main():
@@ -117,9 +143,9 @@ def main():
 
     parser.add_argument(
         "--frames",
-        type=int,
+        type=positive_int,
         default=None,
-        help="Max frames to process (default: unlimited)",
+        help="Max frames to process (default: 100 for test; unlimited otherwise)",
     )
 
     parser.add_argument(
@@ -129,7 +155,7 @@ def main():
     )
 
     parser.add_argument(
-        "--threshold", type=float, default=None, help="Override surprise threshold"
+        "--threshold", type=valid_threshold, default=None, help="Override surprise threshold"
     )
 
     parser.add_argument(
@@ -137,7 +163,7 @@ def main():
     )
 
     parser.add_argument(
-        "--port", type=int, default=5000, help="Port for API mode (default: 5000)"
+        "--port", type=valid_port, default=5000, help="Port for API mode (default: 5000)"
     )
 
     parser.add_argument(
@@ -151,6 +177,11 @@ def main():
     )
 
     args = parser.parse_args()
+    if args.mode == "file":
+        if not args.video:
+            parser.error("--video required for file mode")
+        if not os.path.isfile(args.video):
+            parser.error(f"Video file not found: {args.video}")
 
     use_llm = not args.no_llm
 
@@ -169,9 +200,6 @@ def main():
             run_webcam_mode(args.frames, use_llm, args.threshold, args.show_weights)
 
         elif args.mode == "file":
-            if not args.video:
-                logger.error("--video required for file mode")
-                sys.exit(1)
             run_file_mode(
                 args.video, args.frames, use_llm, args.threshold, args.show_weights
             )

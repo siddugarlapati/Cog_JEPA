@@ -569,7 +569,7 @@ def launch_dashboard(use_llm: bool = True, port: int = 7860):
     logger.info(f"Launching dashboard on port {port}...")
 
     demo = create_dashboard(use_llm=use_llm)
-    demo.launch(server_port=port, server_name="0.0.0.0", share=False)
+    demo.launch(server_port=port, server_name="127.0.0.1", share=False)
 
 
 if __name__ == "__main__":

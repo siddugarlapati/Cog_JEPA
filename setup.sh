@@ -12,7 +12,7 @@ echo "=========================================="
 echo "Checking Python version..."
 python3 --version
 PYTHON_VERSION=$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:2])))')
-if [ "$(printf '%s\n' "3.11" "$PYTHON_VERSION" | sort -V | head -n1)" != "3.11" ]; then
+if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'; then
     echo "Python 3.11+ required. Found: $PYTHON_VERSION"
     exit 1
 fi

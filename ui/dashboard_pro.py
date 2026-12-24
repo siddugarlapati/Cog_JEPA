@@ -600,7 +600,7 @@ def create_dashboard() -> gr.Blocks:
 def launch_dashboard(port: int = 7860):
     logger.info(f"Launching COG-JEPA Dashboard on port {port}...")
     demo = create_dashboard()
-    demo.launch(server_port=port, server_name="0.0.0.0", share=False, show_error=True)
+    demo.launch(server_port=port, server_name="127.0.0.1", share=False, show_error=True)
 
 
 if __name__ == "__main__":

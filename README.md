@@ -1,6 +1,6 @@
 # COG-JEPA: Cognitive Predictive Memory Architecture
 
-A complete vision agent system with predictive memory, built for Apple Silicon M4 MacBooks.
+An experimental vision-memory research prototype intended for local Apple Silicon use. It is not a validated production system.
 
 ## Features
 
@@ -11,10 +11,17 @@ A complete vision agent system with predictive memory, built for Apple Silicon M
 - **Unified Search** - Cross-modal search across both images and video events
 - **Web Dashboard** - Gradio-based UI for real-time visualization
 
+## Implementation and limits
+
+- The current visual encoder is a locally initialized PyTorch CNN producing 512-dimensional latents. `SmolVLMEncoder` is a compatibility wrapper; the configured SmolVLM model name does not mean pretrained SmolVLM inference is active.
+- Predictive context, surprise scoring, online predictor updates, and the memory gate are experimental. The current memory store persists JSON-line events, not a deployed Cognee knowledge graph.
+- The optional local GGUF Llama model is used when configured and available; the pipeline has a rule-based reasoning fallback. Semantic search and captioning have separate optional model dependencies. No scientific accuracy, latency, or production-readiness claim is established by the offline CLI checks.
+- The Flask API and Gradio dashboards bind to loopback (`127.0.0.1`) by default. They have no multi-user authentication or isolation; do not expose them to the internet, tunnel them, or use real sensitive media. Use only consenting/synthetic data.
+
 ## Requirements
 
 - Python 3.11+
-- Apple Silicon M4 Mac (or any Mac with MPS)
+- Apple Silicon Mac with MPS recommended; CPU fallback is present but performance is unverified
 - 16GB RAM recommended
 
 ## Installation
@@ -37,10 +44,20 @@ pip install sentence-transformers
 
 ## Usage
 
+### Dependency-free CLI checks
+
+```bash
+python -B main.py --help
+python -B -m unittest discover -s tests -p test_cli.py -v
+```
+
+These checks validate command dispatch and local-only defaults without downloading models or running the research pipeline.
+
 ### Test Mode
 ```bash
-python main.py --mode test
+python main.py --mode test --frames 20 --no-llm
 ```
+`--no-llm` skips the local GGUF reasoner but still requires the Python ML dependencies and may use the optional captioning model. First-time model-backed runs may download model assets. This is not an offline-only test.
 
 ### Web Dashboard
 ```bash

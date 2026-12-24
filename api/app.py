@@ -348,11 +348,11 @@ def pipeline_status():
     )
 
 
-def run_server(host: str = "0.0.0.0", port: int = 5000, debug: bool = False):
+def run_server(host: str = "127.0.0.1", port: int = 5000, debug: bool = False):
     """Run Flask server."""
     logger.info(f"Starting COG-JEPA API server on {host}:{port}")
     app.run(host=host, port=port, debug=debug)
 
 
 if __name__ == "__main__":
-    run_server(debug=True)
+    run_server()
